@@ -1,4 +1,5 @@
 import csv
+import os
 import sqlite3
 from contextlib import closing
 from datetime import date
@@ -7,7 +8,8 @@ from pathlib import Path
 from constants import CATEGORIES, MEMO_MAX  # noqa: F401  storage.CATEGORIES でも引けるように残す
 
 HERE = Path(__file__).resolve().parent
-PATH = HERE / "kakeibo.db"
+# 収支を残す場所。環境変数 KAKEIBO_DB_PATH があればそこ、無ければ app.py と同じフォルダの kakeibo.db
+PATH = Path(os.environ.get("KAKEIBO_DB_PATH") or HERE / "kakeibo.db")
 CSV_PATH = HERE / "kakeibo.csv"
 
 

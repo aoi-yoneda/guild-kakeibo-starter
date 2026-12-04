@@ -47,3 +47,24 @@ def test_screen_words_come_from_constants():
     # 区分の選択肢や見出しを app.py に直書きしていない
     assert '["収入", "支出"]' not in app
     assert "うちの家計簿" not in app
+
+
+def test_db_path_can_be_changed_by_environment(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    target = tmp_path / "data" / "my.db"
+    env = dict(os.environ, KAKEIBO_DB_PATH=str(target))
+    out = subprocess.run(
+        [sys.executable, "-c", "import storage; print(storage.PATH)"],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=True,
+    )
+    assert out.stdout.strip() == str(target)
+
+
+def test_env_example_has_names_but_no_values():
+    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    settings = [line for line in lines if line and not line.startswith("#")]
+    assert settings == ["KAKEIBO_DB_PATH="]
+    assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8").split()
