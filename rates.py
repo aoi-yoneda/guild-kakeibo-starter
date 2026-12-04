@@ -34,6 +34,17 @@ def fetch_rate(currency, day):
     return data[0]["rate"], data[0]["date"]
 
 
+def convert(amount, currency, day, memo="", fetch=fetch_rate):
+    """外貨の支出を円にする。返り値は (円, 保存するメモ, レートの日付)
+
+    レートは fetch で取る。画面からは 1 時間覚えておく版を渡す。テストでは偽物を渡せる
+    """
+    rate, rate_day = fetch(currency, day)
+    yen = to_yen(amount, rate)
+    note = f"{amount:.2f} {currency}・{rate_day} のレート {rate}"
+    return yen, f"{memo}（{note}）" if memo else note, rate_day
+
+
 def to_yen(amount, rate):
     """外貨の金額を円にする。1 円未満は四捨五入（0.5 円は切り上げ）
 

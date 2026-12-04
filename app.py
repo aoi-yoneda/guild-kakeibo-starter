@@ -2,6 +2,7 @@ from datetime import date
 
 import streamlit as st
 
+import constants as c
 import holidays
 import rates
 import storage
@@ -22,13 +23,13 @@ def cached_holidays(year):
 
 # 見出しには全体の残高を出す。残高は収支を読んだあとで分かるので、場所だけ先に取っておく
 heading = st.empty()
-st.write("収支を入れて、一覧と合計で見るアプリです")
+st.write(c.LEAD)
 
 # kakeibo.db が無ければ作る（kakeibo.csv があれば、そのときだけ取り込む）
 try:
     storage.init_db()
 except storage.CsvImportError as e:
-    st.error(f"{e}。kakeibo.csv の列（日付,区分,金額,メモ）と金額を直してから、起動し直してください")
+    st.error(c.MSG_CSV_BROKEN.format(error=e))
     st.stop()
 
 with st.form("entry"):
@@ -36,19 +37,19 @@ with st.form("entry"):
     with col1:
         day = st.date_input("日付")
     with col2:
-        kind = st.radio("区分", ["収入", "支出"])
+        kind = st.radio("区分", c.KINDS)
     col3, col4 = st.columns(2)
     with col3:
         amount = st.number_input("金額（円）", min_value=1, step=1)
     with col4:
-        memo = st.text_input("メモ", max_chars=storage.MEMO_MAX)
-    category = st.selectbox("カテゴリ", storage.CATEGORIES)
+        memo = st.text_input("メモ", max_chars=c.MEMO_MAX)
+    category = st.selectbox("カテゴリ", c.CATEGORIES)
     submitted = st.form_submit_button("追加")
 
 if submitted:
     errors = validation.entry_errors(kind, int(amount), memo)
     if errors:
-        st.error("入れませんでした: " + "／".join(errors))
+        st.error(c.MSG_NOT_ADDED + "／".join(errors))
     else:
         storage.add_record(day.isoformat(), kind, int(amount), memo, category)
 
@@ -65,26 +66,24 @@ with st.expander("外貨の支出を入れる（円にして保存）"):
                 "金額（外貨）", min_value=0.01, value=10.00, step=0.01, format="%.2f", key="f_amount"
             )
         with col4:
-            f_memo = st.text_input("メモ", max_chars=storage.MEMO_MAX, key="f_memo")
-        f_category = st.selectbox("カテゴリ", storage.CATEGORIES, key="f_category")
+            f_memo = st.text_input("メモ", max_chars=c.MEMO_MAX, key="f_memo")
+        f_category = st.selectbox("カテゴリ", c.CATEGORIES, key="f_category")
         f_submitted = st.form_submit_button("円にして追加")
 
 if f_submitted:
     try:
-        rate, rate_day = cached_rate(f_currency, f_day.isoformat())
+        yen, f_note, rate_day = rates.convert(
+            f_amount, f_currency, f_day.isoformat(), f_memo, fetch=cached_rate
+        )
     except rates.RateError as e:
-        st.error(f"{e}。上の欄に円で入れてください")
+        st.error(c.MSG_RATE_FAILED.format(error=e))
     else:
-        yen = rates.to_yen(f_amount, rate)
         # 金額は 1 円から。0 円の行は「直す」の欄に入らない
         errors = validation.entry_errors("支出", yen, f_memo)
         if errors:
-            st.error(f"{f_amount:.2f} {f_currency}（{yen} 円）は入れませんでした: " + "／".join(errors))
+            st.error(f"{f_amount:.2f} {f_currency}（{yen} 円）は" + c.MSG_NOT_ADDED + "／".join(errors))
         else:
-            note = f"{f_amount:.2f} {f_currency}・{rate_day} のレート {rate}"
-            storage.add_record(
-                f_day.isoformat(), "支出", yen, f"{f_memo}（{note}）" if f_memo else note, f_category
-            )
+            storage.add_record(f_day.isoformat(), "支出", yen, f_note, f_category)
             st.success(f"{f_amount:.2f} {f_currency} を {yen:,} 円で追加しました（{rate_day} のレート）")
 
 records = storage.load_records()
@@ -96,16 +95,16 @@ if records:
     with st.form("edit"):
         new_day = st.date_input("日付", date.fromisoformat(row["日付"]), key=f"d{target}")
         new_kind = st.radio(
-            "区分", ["収入", "支出"], index=["収入", "支出"].index(row["区分"]), key=f"k{target}"
+            "区分", c.KINDS, index=c.KINDS.index(row["区分"]), key=f"k{target}"
         )
         new_amount = st.number_input(
             "金額（円）", min_value=1, step=1, value=row["金額"], key=f"a{target}"
         )
         # 外貨の行は注記の分だけ 100 字を超えることがある。今のメモを切らずに直せる長さにする
         new_memo = st.text_input(
-            "メモ", row["メモ"], max_chars=max(storage.MEMO_MAX, len(row["メモ"])), key=f"m{target}"
+            "メモ", row["メモ"], max_chars=max(c.MEMO_MAX, len(row["メモ"])), key=f"m{target}"
         )
-        cats = storage.CATEGORIES
+        cats = c.CATEGORIES
         new_category = st.selectbox(
             "カテゴリ", cats, index=cats.index(row["カテゴリ"]) if row["カテゴリ"] in cats else 0,
             key=f"c{target}",
@@ -129,9 +128,9 @@ if records:
             st.success(f"id {target} の 1 行を消しました")
         records = storage.load_records()
 else:
-    st.caption("まだ収支がありません")
+    st.caption(c.MSG_NO_RECORDS)
 
-heading.title(f"うちの家計簿（残高 {summarize(records)[2]:,} 円）")
+heading.title(f"{c.TITLE}（残高 {summarize(records)[2]:,} 円）")
 
 # 月で絞ると、合計と一覧の両方がその月だけになる
 month = st.selectbox("月", ["すべて"] + months(records), key="month")
@@ -161,7 +160,7 @@ for year in years:
 
 st.subheader("一覧")
 if failed_years:
-    st.warning("祝日の印を付けられませんでした: " + "／".join(failed_years.values()))
+    st.warning(c.MSG_HOLIDAY_FAILED + "／".join(failed_years.values()))
 if got_this_year:
     this_month = holidays.in_month(holiday_names, today.year, today.month)
     if this_month:

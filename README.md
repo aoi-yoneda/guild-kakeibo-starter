@@ -103,7 +103,7 @@ python -m pytest
 
 tests/ のテストは、Streamlit の AppTest で app.py を動かし、入力欄の決まり・合計が手計算と合うこと・開き直しても収支が残ること・選んだ 1 行だけが直る・消えることを確かめます。
 storage.py では、' の入ったメモもそのまま入ること、kakeibo.csv の取り込みが 1 回だけなこと・読めない CSV では kakeibo.db を残さないこと、カテゴリ列の無い古い kakeibo.db に列が足されることも確かめます。上げないファイルが .gitignore にあることも確かめます。
-validation.py の入力チェック（金額は 1 円以上の整数・区分・メモは 100 字まで）と、外貨を円にするときの四捨五入（tests/test_rates.py）も確かめます。
+validation.py の入力チェック（金額は 1 円以上の整数・区分・メモは 100 字まで）と、外貨を円にするときの四捨五入・メモの注記（tests/test_rates.py。レートは偽物の関数で渡す）も確かめます。画面の文言と選択肢が constants.py から来ていることも確かめます。
 為替と祝日は、ネットにつながらないときに画面が止まらず円で入れられること、レートを取れたら円にして保存すること、祝日の印と今月分への絞り込みを確かめます。
 テストは一時フォルダの kakeibo.db を使うので、自分の kakeibo.db は書き換えません。テストは外のネットに出ません（requests.get を塞いでいます）。
 Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
@@ -112,7 +112,7 @@ Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
 
 AI駆動開発ギルドの作品づくり「家計簿アプリをつくる」のスターターです。「家計簿アプリの土台をつくる」（ダンジョン 1〜3）と、その続きの「データと外部連携」（ダンジョン 1・2）・「チームの開発の型」（ダンジョン 1〜5）・「品質とリファクタ」（ダンジョン 1〜4）のタグがあります。
 ダンジョンの区切りごとにタグを置いているので、どのダンジョンからでも始められます。
-main と `quality-01-done`（品質とリファクタ ダンジョン 1 の完成形）は同じ中身です。
+main と `quality-02-done`（品質とリファクタ ダンジョン 2 の完成形）は同じ中身です。
 
 ### タグの一覧
 
@@ -130,6 +130,7 @@ main と `quality-01-done`（品質とリファクタ ダンジョン 1 の完�
 | `team-04-done` | チームの開発の型 ダンジョン 4 の完成形（メモは 100 字まで） | 上に加えて REVIEW.md（マージ前に見る観点）。メモの入力欄が 100 字まで |
 | `team-05-done` | チームの開発の型 ダンジョン 5 の完成形（見出しに残高・v0.1.0 の区切り） | 上に加えて CHANGELOG.md。見出しが「うちの家計簿（残高 …円）」 |
 | `quality-01-done` | 品質とリファクタ ダンジョン 1 の完成形（確認表と pytest を入れる） | 上に加えて checklist.md・validation.py（入力チェック）・tests/test_validation.py・tests/test_rates.py。外貨の円換算を四捨五入に |
+| `quality-02-done` | 品質とリファクタ ダンジョン 2 の完成形（リファクタと SPEC の同期） | 上に加えて constants.py（画面の文言と選択肢）。円換算の段取りを rates.py の convert に。SPEC.md・AGENTS.md・README を今のコードに合わせた |
 
 ### 始めるダンジョンと使うタグ
 
@@ -146,6 +147,7 @@ main と `quality-01-done`（品質とリファクタ ダンジョン 1 の完�
 | チームの開発の型 ダンジョン 4「マージの前に見る習慣」 | `team-03-done` |
 | チームの開発の型 ダンジョン 5「ぶつかっても進める」 | `team-04-done` |
 | 品質とリファクタ ダンジョン 1「確認表と pytest を入れる」 | `team-05-done` |
+| 品質とリファクタ ダンジョン 2「リファクタと SPEC の同期」 | `quality-01-done` |
 
 ### 途中から入る
 
@@ -187,5 +189,6 @@ Git を使わずに取るなら、GitHub の画面でタグを選び、Code → 
 - チームの開発の型 ダンジョン 4: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-03-done...team-04-done
 - チームの開発の型 ダンジョン 5: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-04-done...team-05-done
 - 品質とリファクタ ダンジョン 1: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-05-done...quality-01-done
+- 品質とリファクタ ダンジョン 2: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-01-done...quality-02-done
 
 完成形はひとつの答えの例です。自分のコードが違っていても、ダンジョンのクリア条件を満たしていれば大丈夫です。

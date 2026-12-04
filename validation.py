@@ -1,6 +1,4 @@
-import storage
-
-KINDS = ["収入", "支出"]
+from constants import KINDS, MEMO_MAX
 
 
 def entry_errors(kind, amount, memo):
@@ -15,6 +13,6 @@ def entry_errors(kind, amount, memo):
         errors.append("金額は整数（円）で入れてください")
     elif amount < 1:
         errors.append("金額が 1 円より少ないです")
-    if len(memo) > storage.MEMO_MAX:
-        errors.append(f"メモは {storage.MEMO_MAX} 字までです")
+    if len(memo) > MEMO_MAX:
+        errors.append(f"メモは {MEMO_MAX} 字までです")
     return errors

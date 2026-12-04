@@ -4,12 +4,11 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
+from constants import CATEGORIES, MEMO_MAX  # noqa: F401  storage.CATEGORIES でも引けるように残す
+
 HERE = Path(__file__).resolve().parent
 PATH = HERE / "kakeibo.db"
 CSV_PATH = HERE / "kakeibo.csv"
-# 入力欄で打てるメモの長さ。外貨の行は、このあとに元の金額とレートの注記が付く
-MEMO_MAX = 100
-CATEGORIES = ["未分類", "食費", "日用品", "交通", "住まい", "給料", "その他"]
 
 
 class CsvImportError(Exception):

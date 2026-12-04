@@ -36,3 +36,14 @@ def test_review_md_lists_the_checks():
     text = (ROOT / "REVIEW.md").read_text(encoding="utf-8")
     for word in ["符号", "?", "kakeibo.db", "API", "pytest"]:
         assert word in text
+
+
+def test_screen_words_come_from_constants():
+    import constants
+
+    assert storage.CATEGORIES is constants.CATEGORIES
+    assert storage.MEMO_MAX == constants.MEMO_MAX == 100
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    # 区分の選択肢や見出しを app.py に直書きしていない
+    assert '["収入", "支出"]' not in app
+    assert "うちの家計簿" not in app
