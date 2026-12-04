@@ -9,7 +9,7 @@
 
 ## ファイルの分担
 
-- 画面は app.py、合計の計算は summary.py
+- 画面は app.py、合計の計算は summary.py、入力チェックは validation.py
 - SQL は storage.py の中だけに書く。値は ? で渡し、文字列をつないで SQL を作らない
 - 為替は rates.py、祝日は holidays.py
 

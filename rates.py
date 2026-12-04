@@ -1,3 +1,5 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 import requests
 
 # Frankfurter（キー不要・無料の為替 API）。providers=ECB で欧州中央銀行の参考レートに絞る
@@ -33,4 +35,9 @@ def fetch_rate(currency, day):
 
 
 def to_yen(amount, rate):
-    return round(amount * rate)
+    """外貨の金額を円にする。1 円未満は四捨五入（0.5 円は切り上げ）
+
+    round() は 0.5 をいちばん近い偶数に寄せる（232.5 → 232）ので使わない
+    """
+    yen = Decimal(str(amount)) * Decimal(str(rate))
+    return int(yen.quantize(Decimal("1"), rounding=ROUND_HALF_UP))

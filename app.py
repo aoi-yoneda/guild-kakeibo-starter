@@ -5,6 +5,7 @@ import streamlit as st
 import holidays
 import rates
 import storage
+import validation
 from summary import in_month, months, summarize
 
 
@@ -45,7 +46,11 @@ with st.form("entry"):
     submitted = st.form_submit_button("追加")
 
 if submitted:
-    storage.add_record(day.isoformat(), kind, int(amount), memo, category)
+    errors = validation.entry_errors(kind, int(amount), memo)
+    if errors:
+        st.error("入れませんでした: " + "／".join(errors))
+    else:
+        storage.add_record(day.isoformat(), kind, int(amount), memo, category)
 
 with st.expander("外貨の支出を入れる（円にして保存）"):
     with st.form("foreign"):
@@ -71,9 +76,10 @@ if f_submitted:
         st.error(f"{e}。上の欄に円で入れてください")
     else:
         yen = rates.to_yen(f_amount, rate)
-        if yen < 1:
-            # 金額は 1 円から。0 円の行は「直す」の欄に入らない
-            st.error(f"{f_amount:.2f} {f_currency} は 1 円より少ないので、入れませんでした")
+        # 金額は 1 円から。0 円の行は「直す」の欄に入らない
+        errors = validation.entry_errors("支出", yen, f_memo)
+        if errors:
+            st.error(f"{f_amount:.2f} {f_currency}（{yen} 円）は入れませんでした: " + "／".join(errors))
         else:
             note = f"{f_amount:.2f} {f_currency}・{rate_day} のレート {rate}"
             storage.add_record(
