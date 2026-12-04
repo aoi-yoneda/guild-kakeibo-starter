@@ -31,7 +31,13 @@ def fetch_rate(currency, day):
     # 成功すると [{"date": ..., "base": ..., "quote": "JPY", "rate": ...}] のリスト
     if not data:
         raise RateError(f"{day} の {currency} のレートがありませんでした")
-    return data[0]["rate"], data[0]["date"]
+    # 思っていた形でない返事（リストでない・rate が無い・数でない）も、画面を止めずに円で入れてもらう
+    try:
+        rate = float(data[0]["rate"])
+        rate_day = data[0]["date"]
+    except (KeyError, IndexError, TypeError, ValueError) as e:
+        raise RateError("レートの返事が、思っていた形ではありませんでした") from e
+    return rate, rate_day
 
 
 def convert(amount, currency, day, memo="", fetch=fetch_rate):

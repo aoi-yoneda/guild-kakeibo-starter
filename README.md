@@ -109,11 +109,11 @@ cp sample.csv kakeibo.csv   # Mac
 - レートは参考の値です。カードの明細の円の金額とは少しずれます
 - 円にすると 1 円より少ない金額（少しの韓国ウォンなど）は入れません
 - 祝日を取れなかった年は、画面を開いている間は呼び直しません。起動し直すと、もう一度試します
-- 為替の返事が思っていた形でないとき（リストの中に rate が無いなど）の備えは、まだ入れていません。品質とリファクタのトラック（品質のダンジョン 4）で、偽物の通信を使うテストと一緒に足します
+- 為替の返事が思っていた形でないとき（リストでない・rate が無い・数でない）も、画面は止まらず円の欄から入れられます
 
 ## 作るときの決まり
 
-何を作るかは SPEC.md、AI に作業を頼むときの決まり（SQL は storage.py だけ・確かめ方は `python -m pytest`・kakeibo.db は上げない など）は AGENTS.md、マージの前に見る観点は REVIEW.md、版ごとの変更は CHANGELOG.md に書いています。
+何を作るかは SPEC.md、手で確かめる表は checklist.md、出してよいかを決めたメモは acceptance.md、AI に作業を頼むときの決まり（SQL は storage.py だけ・確かめ方は `python -m pytest`・kakeibo.db は上げない など）は AGENTS.md、マージの前に見る観点は REVIEW.md、版ごとの変更は CHANGELOG.md に書いています。
 
 ## 確かめ方
 
@@ -138,6 +138,7 @@ python -m pytest
 tests/ のテストは、Streamlit の AppTest で app.py を動かし、入力欄の決まり・合計が手計算と合うこと・開き直しても収支が残ること・選んだ 1 行だけが直る・消えることを確かめます。
 storage.py では、' の入ったメモもそのまま入ること、kakeibo.csv の取り込みが 1 回だけなこと・読めない CSV では kakeibo.db を残さないこと、カテゴリ列の無い古い kakeibo.db に列が足されることも確かめます。上げないファイルが .gitignore にあることも確かめます。
 validation.py の入力チェック（金額は 1 円以上の整数・区分・メモは 100 字まで）と、外貨を円にするときの四捨五入・メモの注記（tests/test_rates.py。レートは偽物の関数で渡す）も確かめます。画面の文言と選択肢が constants.py から来ていることも確かめます。
+為替の通信は偽物に差し替えて、成功・タイムアウト・見つからない（404）・JSON でない・思っていた形でない返事のそれぞれで、RateError になって画面が止まらないことを確かめます（tests/test_rates.py）。
 為替と祝日は、ネットにつながらないときに画面が止まらず円で入れられること、レートを取れたら円にして保存すること、祝日の印と今月分への絞り込みを確かめます。
 テストは一時フォルダの kakeibo.db を使うので、自分の kakeibo.db は書き換えません。テストは外のネットに出ません（requests.get を塞いでいます）。
 Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
@@ -146,7 +147,7 @@ Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
 
 AI駆動開発ギルドの作品づくり「家計簿アプリをつくる」のスターターです。「家計簿アプリの土台をつくる」（ダンジョン 1〜3）と、その続きの「データと外部連携」（ダンジョン 1・2）・「チームの開発の型」（ダンジョン 1〜5）・「品質とリファクタ」（ダンジョン 1〜4）のタグがあります。
 ダンジョンの区切りごとにタグを置いているので、どのダンジョンからでも始められます。
-main と `quality-03-done`（品質とリファクタ ダンジョン 3 の完成形）は同じ中身です。
+main と `quality-04-done`（品質とリファクタ ダンジョン 4 の完成形）は同じ中身です。
 
 ### タグの一覧
 
@@ -166,6 +167,7 @@ main と `quality-03-done`（品質とリファクタ ダンジョン 3 の完�
 | `quality-01-done` | 品質とリファクタ ダンジョン 1 の完成形（確認表と pytest を入れる） | 上に加えて checklist.md・validation.py（入力チェック）・tests/test_validation.py・tests/test_rates.py。外貨の円換算を四捨五入に |
 | `quality-02-done` | 品質とリファクタ ダンジョン 2 の完成形（リファクタと SPEC の同期） | 上に加えて constants.py（画面の文言と選択肢）。円換算の段取りを rates.py の convert に。SPEC.md・AGENTS.md・README を今のコードに合わせた |
 | `quality-03-done` | 品質とリファクタ ダンジョン 3 の完成形（人が起動できる README） | 上に加えて .env.example。README に clone からの起動・設定・よくあるつまずき。kakeibo.db の場所を環境変数 KAKEIBO_DB_PATH で変えられる。.gitignore に .env |
+| `quality-04-done` | 品質とリファクタ ダンジョン 4 の完成形（総点検と受け入れレビュー） | 上に加えて acceptance.md（受け入れのメモ）。tests/test_rates.py に偽物の通信のテスト。為替の返事が思っていた形でないときも RateError にする |
 
 ### 始めるダンジョンと使うタグ
 
@@ -184,6 +186,7 @@ main と `quality-03-done`（品質とリファクタ ダンジョン 3 の完�
 | 品質とリファクタ ダンジョン 1「確認表と pytest を入れる」 | `team-05-done` |
 | 品質とリファクタ ダンジョン 2「リファクタと SPEC の同期」 | `quality-01-done` |
 | 品質とリファクタ ダンジョン 3「人が起動できる README」 | `quality-02-done` |
+| 品質とリファクタ ダンジョン 4「総点検と受け入れレビュー」 | `quality-03-done` |
 
 ### 途中から入る
 
@@ -227,5 +230,6 @@ Git を使わずに取るなら、GitHub の画面でタグを選び、Code → 
 - 品質とリファクタ ダンジョン 1: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-05-done...quality-01-done
 - 品質とリファクタ ダンジョン 2: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-01-done...quality-02-done
 - 品質とリファクタ ダンジョン 3: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-02-done...quality-03-done
+- 品質とリファクタ ダンジョン 4: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-03-done...quality-04-done
 
 完成形はひとつの答えの例です。自分のコードが違っていても、ダンジョンのクリア条件を満たしていれば大丈夫です。
