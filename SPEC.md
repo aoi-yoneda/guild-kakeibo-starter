@@ -31,13 +31,15 @@
 - 人に見せるためのデモ。sample.csv の作り物の収支だけで動き、本物の kakeibo.db・kakeibo.csv は読まない
 - 収支はコンテナの中の一時フォルダに置く。止めると消える
 - APP_PASSWORD を入れた人だけが開ける。APP_PASSWORD が無いときは開かない
+- パスワードの失敗は接続元（IP）ごとに 10 分に 5 回まで。為替の API の呼び出しは、アプリ全体で 1 時間に 30 回まで
+- パスワードの値は、コード・ログ・タスク定義に書かない。AWS では Parameter Store から渡す
 
 ## ファイルの分担
 
 - app.py: 画面だけ。文言と選択肢は constants.py から読む
 - storage.py: SQL（kakeibo.db）。validation.py: 入力チェック。summary.py: 合計と月の絞り込み
 - rates.py: 為替の通信と円換算（convert・to_yen）。holidays.py: 祝日の通信と印
-- guard.py: 公開版のパスワードの確かめ
+- guard.py: 公開版のパスワードの確かめ・回数の上限・ログ
 
 ## やらないこと
 

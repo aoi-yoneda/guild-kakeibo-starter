@@ -223,3 +223,29 @@ def test_heading_shows_whole_balance_even_when_month_is_chosen():
     assert at.title[0].value == "うちの家計簿（残高 194,500 円）"
     add(at, "支出", 500, "コーヒー")
     assert at.title[0].value == "うちの家計簿（残高 194,000 円）"
+
+
+def test_rate_calls_stop_at_the_limit_and_the_screen_still_works(monkeypatch):
+    import constants
+
+    calls = []
+
+    def fake_rate(currency, day):
+        calls.append(day)
+        return 155.0, day
+
+    monkeypatch.setattr(rates, "fetch_rate", fake_rate)
+    monkeypatch.setattr(constants, "RATE_CALL_MAX", 2)
+    at = run_app()
+    for day in [date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 20)]:
+        at.date_input(key="f_day").set_value(day)
+        add_foreign(at, "USD", 1, "")
+    # 3 回目は API を呼ばず、円の欄から入れてもらう
+    assert len(calls) == 2
+    assert constants.MSG_RATE_LIMIT in at.error[0].value
+    assert len(storage.load_records()) == 2
+    # 覚えているレートは、上限のあとも使える（数えない）
+    at.date_input(key="f_day").set_value(date(2026, 11, 18))
+    add_foreign(at, "USD", 2, "")
+    assert len(calls) == 2
+    assert len(storage.load_records()) == 3

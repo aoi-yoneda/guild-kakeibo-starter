@@ -26,6 +26,12 @@
           "value": "demo"
         }
       ],
+      "secrets": [
+        {
+          "name": "APP_PASSWORD",
+          "valueFrom": "arn:aws:ssm:ap-northeast-1:123456789012:parameter/kakeibo/app-password"
+        }
+      ],
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {

@@ -33,7 +33,9 @@ def no_network(monkeypatch):
         raise requests.ConnectionError("テストではネットを使わない")
 
     monkeypatch.setattr(requests, "get", blocked)
-    # 前のテストで覚えたレート・祝日を持ち越さない
+    # 前のテストで覚えたレート・祝日、数えた回数を持ち越さない
     st.cache_data.clear()
+    st.cache_resource.clear()
     yield
     st.cache_data.clear()
+    st.cache_resource.clear()

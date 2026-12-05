@@ -105,7 +105,7 @@ def test_iam_policy_is_narrowed_to_kakeibo():
             assert "kakeibo" in statement["Resource"] or "ecsTaskExecutionRole" in statement["Resource"]
 
 
-def test_task_definition_example_has_no_password_and_a_dummy_account():
+def test_task_definition_example_reads_password_from_parameter_store():
     import json
 
     text = (ROOT / "deploy" / "task-definition.json").read_text(encoding="utf-8")
@@ -116,3 +116,10 @@ def test_task_definition_example_has_no_password_and_a_dummy_account():
     assert "APP_PASSWORD" not in [e["name"] for e in app["environment"]]
     assert app["portMappings"][0]["containerPort"] == 8501
     assert "123456789012" in text
+    # パスワードは Parameter Store から、タスクを起動するときに渡す
+    assert app["secrets"] == [
+        {
+            "name": "APP_PASSWORD",
+            "valueFrom": "arn:aws:ssm:ap-northeast-1:123456789012:parameter/kakeibo/app-password",
+        }
+    ]

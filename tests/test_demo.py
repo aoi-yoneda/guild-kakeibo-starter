@@ -8,6 +8,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 import constants as c
+import guard
 import storage
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,3 +71,29 @@ def test_local_start_does_not_ask_password():
     assert at.text_input[0].label == "メモ"
     # 祝日が取れない警告は出る（テストはネットに出ない）が、デモの注意は出ない
     assert c.MSG_DEMO not in [w.value for w in at.warning]
+
+
+def test_password_is_locked_for_the_client_after_five_failures(demo):
+    for _ in range(c.LOGIN_FAIL_MAX):
+        at = run_app()
+        at.text_input[0].set_value("wrong").run()
+        assert at.error[0].value == c.MSG_WRONG_PASSWORD
+    # 開き直しても（新しいセッションでも）、同じ接続元には入力欄を出さない
+    at = run_app()
+    assert at.error[0].value == c.MSG_LOCKED
+    assert len(at.text_input) == 0
+
+
+def test_other_clients_can_still_sign_in_after_someone_is_locked(demo, monkeypatch):
+    who = {"ip": "203.0.113.5"}
+    monkeypatch.setattr(guard, "client_ip", lambda: who["ip"])
+    for _ in range(c.LOGIN_FAIL_MAX):
+        at = run_app()
+        at.text_input[0].set_value("wrong").run()
+    assert run_app().error[0].value == c.MSG_LOCKED
+    # 別の接続元は数えられていないので、正しいパスワードで入れる
+    who["ip"] = "198.51.100.7"
+    at = run_app()
+    at.text_input[0].set_value("demo-pass").run()
+    assert not at.exception
+    assert at.title[0].value.startswith(c.TITLE)
