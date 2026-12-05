@@ -68,3 +68,23 @@ def test_env_example_has_names_but_no_values():
     settings = [line for line in lines if line and not line.startswith("#")]
     assert settings == ["KAKEIBO_DB_PATH="]
     assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8").split()
+
+
+def test_dockerignore_keeps_real_data_out_of_the_image():
+    lines = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
+    for name in ["kakeibo.db", "kakeibo.csv", ".env", ".git", ".venv"]:
+        assert name in lines
+
+
+def test_dockerfile_has_no_settings_and_installs_requirements_first():
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    # 設定やパスワードは起動するときに外から渡す。イメージに書かない
+    assert "ENV " not in text
+    assert text.index("COPY requirements.txt") < text.index("COPY . .")
+    assert '"app.py"' in text and "0.0.0.0" in text
+
+
+def test_compose_keeps_db_outside_the_container():
+    text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    assert "KAKEIBO_DB_PATH: /data/kakeibo.db" in text
+    assert "kakeibo-data:/data" in text

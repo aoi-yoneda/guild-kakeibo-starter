@@ -16,6 +16,7 @@
 ## 触らないもの
 
 - kakeibo.db・kakeibo.csv（本物の収支。開かない・中身を表示しない・コミットしない）と .env
+- イメージにも kakeibo.db・kakeibo.csv・.env を入れない（.dockerignore に書いてある）
 - .venv/
 
 ## 確かめ方

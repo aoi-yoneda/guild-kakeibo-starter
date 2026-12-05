@@ -53,6 +53,17 @@ export KAKEIBO_DB_PATH="$HOME/kakeibo-data/kakeibo.db"   # Mac
 
 フォルダは先に作っておきます（ファイルは無ければ起動したときに作ります）。.env というファイルに書いても、このアプリは読みません。.env は .gitignore に入れています。
 
+## Docker で起動
+
+Docker Desktop があれば、Python を入れなくても起動できます。フォルダで次の 1 行を打ち、ブラウザで http://localhost:8501 を開きます。止めるときは `docker compose down` です。
+
+```bash
+docker compose up -d
+```
+
+イメージの作り方は Dockerfile、起動の設定は compose.yaml にあります。コンテナの中では `KAKEIBO_DB_PATH` を /data/kakeibo.db にして、収支を volume（kakeibo-data）に残します。`docker compose down` で止めても収支は残り、`docker compose down -v` で volume ごと消すと収支も消えます。
+kakeibo.db・kakeibo.csv・.env は .dockerignore に書いて、イメージに入れていません。コンテナの家計簿は、手元の kakeibo.db とは別の空の表から始まります。
+
 ## よくあるつまずき
 
 - 初めて起動すると、ターミナルで Email を聞かれる: 空のまま Enter を押せば進みます
@@ -136,7 +147,7 @@ python -m pytest
 ```
 
 tests/ のテストは、Streamlit の AppTest で app.py を動かし、入力欄の決まり・合計が手計算と合うこと・開き直しても収支が残ること・選んだ 1 行だけが直る・消えることを確かめます。
-storage.py では、' の入ったメモもそのまま入ること、kakeibo.csv の取り込みが 1 回だけなこと・読めない CSV では kakeibo.db を残さないこと、カテゴリ列の無い古い kakeibo.db に列が足されることも確かめます。上げないファイルが .gitignore にあることも確かめます。
+storage.py では、' の入ったメモもそのまま入ること、kakeibo.csv の取り込みが 1 回だけなこと・読めない CSV では kakeibo.db を残さないこと、カテゴリ列の無い古い kakeibo.db に列が足されることも確かめます。上げないファイルが .gitignore に、イメージに入れないファイルが .dockerignore にあることも確かめます。
 validation.py の入力チェック（金額は 1 円以上の整数・区分・メモは 100 字まで）と、外貨を円にするときの四捨五入・メモの注記（tests/test_rates.py。レートは偽物の関数で渡す）も確かめます。画面の文言と選択肢が constants.py から来ていることも確かめます。
 為替の通信は偽物に差し替えて、成功・タイムアウト・見つからない（404）・JSON でない・思っていた形でない返事のそれぞれで、RateError になって画面が止まらないことを確かめます（tests/test_rates.py）。
 為替と祝日は、ネットにつながらないときに画面が止まらず円で入れられること、レートを取れたら円にして保存すること、祝日の印と今月分への絞り込みを確かめます。
@@ -145,9 +156,9 @@ Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
 
 ## このリポジトリについて（ギルドのスターター）
 
-AI駆動開発ギルドの作品づくり「家計簿アプリをつくる」のスターターです。「家計簿アプリの土台をつくる」（ダンジョン 1〜3）と、その続きの「データと外部連携」（ダンジョン 1・2）・「チームの開発の型」（ダンジョン 1〜5）・「品質とリファクタ」（ダンジョン 1〜4）のタグがあります。
+AI駆動開発ギルドの作品づくり「家計簿アプリをつくる」のスターターです。「家計簿アプリの土台をつくる」（ダンジョン 1〜3）と、その続きの「データと外部連携」（ダンジョン 1・2）・「チームの開発の型」（ダンジョン 1〜5）・「品質とリファクタ」（ダンジョン 1〜4）・「クラウドに公開」（ダンジョン 1〜4）のタグがあります。
 ダンジョンの区切りごとにタグを置いているので、どのダンジョンからでも始められます。
-main と `quality-04-done`（品質とリファクタ ダンジョン 4 の完成形）は同じ中身です。
+main と `cloud-01-done`・`cloud-02-done`（クラウドに公開 ダンジョン 1・2 の完成形）は同じ中身です。
 
 ### タグの一覧
 
@@ -168,6 +179,8 @@ main と `quality-04-done`（品質とリファクタ ダンジョン 4 の完�
 | `quality-02-done` | 品質とリファクタ ダンジョン 2 の完成形（リファクタと SPEC の同期） | 上に加えて constants.py（画面の文言と選択肢）。円換算の段取りを rates.py の convert に。SPEC.md・AGENTS.md・README を今のコードに合わせた |
 | `quality-03-done` | 品質とリファクタ ダンジョン 3 の完成形（人が起動できる README） | 上に加えて .env.example。README に clone からの起動・設定・よくあるつまずき。kakeibo.db の場所を環境変数 KAKEIBO_DB_PATH で変えられる。.gitignore に .env |
 | `quality-04-done` | 品質とリファクタ ダンジョン 4 の完成形（総点検と受け入れレビュー） | 上に加えて acceptance.md（受け入れのメモ）。tests/test_rates.py に偽物の通信のテスト。為替の返事が思っていた形でないときも RateError にする |
+| `cloud-01-done` | クラウドに公開 ダンジョン 1 の完成形（アプリをコンテナに詰める） | 上に加えて Dockerfile・.dockerignore（kakeibo.db・kakeibo.csv・.env を入れない）・compose.yaml（KAKEIBO_DB_PATH を /data/kakeibo.db にして volume に残す） |
+| `cloud-02-done` | クラウドに公開 ダンジョン 2 の完成形（鍵と道具をそろえる） | cloud-01-done と同じ中身（AWS の準備だけで、コードは変えない） |
 
 ### 始めるダンジョンと使うタグ
 
@@ -187,6 +200,8 @@ main と `quality-04-done`（品質とリファクタ ダンジョン 4 の完�
 | 品質とリファクタ ダンジョン 2「リファクタと SPEC の同期」 | `quality-01-done` |
 | 品質とリファクタ ダンジョン 3「人が起動できる README」 | `quality-02-done` |
 | 品質とリファクタ ダンジョン 4「総点検と受け入れレビュー」 | `quality-03-done` |
+| クラウドに公開 ダンジョン 1「アプリをコンテナに詰める」 | `quality-04-done` |
+| クラウドに公開 ダンジョン 2「鍵と道具をそろえる」 | `cloud-01-done` |
 
 ### 途中から入る
 
@@ -231,5 +246,6 @@ Git を使わずに取るなら、GitHub の画面でタグを選び、Code → 
 - 品質とリファクタ ダンジョン 2: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-01-done...quality-02-done
 - 品質とリファクタ ダンジョン 3: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-02-done...quality-03-done
 - 品質とリファクタ ダンジョン 4: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-03-done...quality-04-done
+- クラウドに公開 ダンジョン 1: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-04-done...cloud-01-done
 
 完成形はひとつの答えの例です。自分のコードが違っていても、ダンジョンのクリア条件を満たしていれば大丈夫です。
