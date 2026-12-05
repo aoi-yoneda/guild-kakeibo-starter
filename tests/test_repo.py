@@ -66,7 +66,7 @@ def test_db_path_can_be_changed_by_environment(tmp_path):
 def test_env_example_has_names_but_no_values():
     lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     settings = [line for line in lines if line and not line.startswith("#")]
-    assert settings == ["KAKEIBO_DB_PATH="]
+    assert settings == ["KAKEIBO_DB_PATH=", "APP_MODE=", "APP_PASSWORD="]
     assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8").split()
 
 
@@ -103,3 +103,16 @@ def test_iam_policy_is_narrowed_to_kakeibo():
             assert actions == ["ssm:DescribeParameters"]
         elif "security-group" not in statement["Resource"]:
             assert "kakeibo" in statement["Resource"] or "ecsTaskExecutionRole" in statement["Resource"]
+
+
+def test_task_definition_example_has_no_password_and_a_dummy_account():
+    import json
+
+    text = (ROOT / "deploy" / "task-definition.json").read_text(encoding="utf-8")
+    task = json.loads(text)
+    app = task["containerDefinitions"][0]
+    assert {"name": "APP_MODE", "value": "demo"} in app["environment"]
+    # パスワードの値はファイルに書かない（GitHub に上がる）
+    assert "APP_PASSWORD" not in [e["name"] for e in app["environment"]]
+    assert app["portMappings"][0]["containerPort"] == 8501
+    assert "123456789012" in text

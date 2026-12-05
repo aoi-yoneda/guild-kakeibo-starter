@@ -1,8 +1,10 @@
+import os
 from datetime import date
 
 import streamlit as st
 
 import constants as c
+import guard
 import holidays
 import rates
 import storage
@@ -21,9 +23,26 @@ def cached_holidays(year):
     return holidays.fetch_holidays(year)
 
 
+# 公開版（APP_MODE=demo）は、パスワードを入れた人だけが開ける。手元で起動するときは聞かない
+if storage.DEMO and not st.session_state.get("signed_in"):
+    password = os.environ.get("APP_PASSWORD", "")
+    if not password:
+        st.error(c.MSG_NO_PASSWORD)
+        st.stop()
+    typed = st.text_input("パスワード", type="password")
+    if not typed:
+        st.stop()
+    if not guard.password_ok(typed, password):
+        st.error(c.MSG_WRONG_PASSWORD)
+        st.stop()
+    st.session_state["signed_in"] = True
+    st.rerun()
+
 # 見出しには全体の残高を出す。残高は収支を読んだあとで分かるので、場所だけ先に取っておく
 heading = st.empty()
 st.write(c.LEAD)
+if storage.DEMO:
+    st.warning(c.MSG_DEMO)
 
 # kakeibo.db が無ければ作る（kakeibo.csv があれば、そのときだけ取り込む）
 try:

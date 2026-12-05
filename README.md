@@ -35,11 +35,13 @@ streamlit run app.py
 
 ## 設定
 
-設定は環境変数で渡します。今あるのは次の 1 つで、渡さなければ決まった値で動きます。名前と意味は .env.example にもあります（値は書いていません）。
+設定は環境変数で渡します。今あるのは次の 3 つで、渡さなければ決まった値で動きます。名前と意味は .env.example にもあります（値は書いていません）。
 
 | 環境変数 | 意味 | 渡さないとき |
 | --- | --- | --- |
 | `KAKEIBO_DB_PATH` | 収支を残す SQLite のファイルの場所 | app.py と同じフォルダの kakeibo.db |
+| `APP_MODE` | `demo` にすると公開版（下の「公開版（デモ）」） | 手元で使うふつうの家計簿 |
+| `APP_PASSWORD` | 公開版を開くパスワード。手元で試す用と公開用は別にする | 公開版は開かない |
 
 渡すときは、起動する前に同じターミナルで打ちます（そのターミナルを閉じると消えます）。
 
@@ -68,6 +70,22 @@ kakeibo.db・kakeibo.csv・.env は .dockerignore に書いて、イメージに
 
 AWS に出すときの IAM ユーザーには、AWS の管理ポリシー（AmazonEC2ContainerRegistryPowerUser・AmazonECS_FullAccess・CloudWatchLogsReadOnlyAccess・SignInLocalDevelopmentAccess）に入っていない操作だけを、インラインポリシーで足します。例は deploy/iam-kakeibo-deploy.json です（アカウント ID は 123456789012 のダミー。自分の ID に直して使います）。
 ECR の倉庫の作成と削除、タスク実行ロール（ecsTaskExecutionRole）の作成とその許可、Parameter Store の /kakeibo/ の下、ロググループ /ecs/kakeibo とセキュリティグループの削除で、どれも kakeibo に絞っています。絞れないのは、パラメータの一覧（ssm:DescribeParameters）と、ID が作るまで決まらないセキュリティグループ（東京リージョンまで）です。
+
+## 公開版（デモ）
+
+`APP_MODE=demo` で起動すると、人に見せるための公開版になります。
+
+- 入っているのは sample.csv の作り物の 3 行だけです。kakeibo.db・kakeibo.csv・`KAKEIBO_DB_PATH` は読みません
+- 収支はコンテナの中の一時フォルダに置くので、止めると消えます（AWS の ECS でタスクを止めたときも同じです）。本物の収支は入れません
+- `APP_PASSWORD` を入れた人だけが開けます。`APP_PASSWORD` を渡さないと開きません
+
+手元で試すときは、試す用のパスワードを .env に `APP_PASSWORD=...` と書いて渡します（.env は .gitignore と .dockerignore に入っています）。
+
+```bash
+docker run --rm -p 8501:8501 -e APP_MODE=demo --env-file .env kakeibo
+```
+
+AWS の ECS で動かすときのタスク定義の例は deploy/task-definition.json です（アカウント ID は 123456789012 のダミー）。公開用のパスワードはこのファイルに書かず、タスク定義を作る画面で環境変数 `APP_PASSWORD` に入れます。
 
 ## よくあるつまずき
 
@@ -155,6 +173,7 @@ tests/ のテストは、Streamlit の AppTest で app.py を動かし、入力�
 storage.py では、' の入ったメモもそのまま入ること、kakeibo.csv の取り込みが 1 回だけなこと・読めない CSV では kakeibo.db を残さないこと、カテゴリ列の無い古い kakeibo.db に列が足されることも確かめます。上げないファイルが .gitignore に、イメージに入れないファイルが .dockerignore にあることも確かめます。
 validation.py の入力チェック（金額は 1 円以上の整数・区分・メモは 100 字まで）と、外貨を円にするときの四捨五入・メモの注記（tests/test_rates.py。レートは偽物の関数で渡す）も確かめます。画面の文言と選択肢が constants.py から来ていることも確かめます。
 為替の通信は偽物に差し替えて、成功・タイムアウト・見つからない（404）・JSON でない・思っていた形でない返事のそれぞれで、RateError になって画面が止まらないことを確かめます（tests/test_rates.py）。
+公開版は、パスワードを入れるまで収支を出さないこと・`APP_PASSWORD` が無いと開かないこと・見本の 3 行だけで始まり、本物の kakeibo.db や `KAKEIBO_DB_PATH` を読まないことを確かめます（tests/test_demo.py）。
 為替と祝日は、ネットにつながらないときに画面が止まらず円で入れられること、レートを取れたら円にして保存すること、祝日の印と今月分への絞り込みを確かめます。
 テストは一時フォルダの kakeibo.db を使うので、自分の kakeibo.db は書き換えません。テストは外のネットに出ません（requests.get を塞いでいます）。
 Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
@@ -163,7 +182,7 @@ Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
 
 AI駆動開発ギルドの作品づくり「家計簿アプリをつくる」のスターターです。「家計簿アプリの土台をつくる」（ダンジョン 1〜3）と、その続きの「データと外部連携」（ダンジョン 1・2）・「チームの開発の型」（ダンジョン 1〜5）・「品質とリファクタ」（ダンジョン 1〜4）・「クラウドに公開」（ダンジョン 1〜4）のタグがあります。
 ダンジョンの区切りごとにタグを置いているので、どのダンジョンからでも始められます。
-main と `cloud-02-done`（クラウドに公開 ダンジョン 2 の完成形）は同じ中身です。
+main と `cloud-03-done`（クラウドに公開 ダンジョン 3 の完成形）は同じ中身です。
 
 ### タグの一覧
 
@@ -186,6 +205,7 @@ main と `cloud-02-done`（クラウドに公開 ダンジョン 2 の完成形�
 | `quality-04-done` | 品質とリファクタ ダンジョン 4 の完成形（総点検と受け入れレビュー） | 上に加えて acceptance.md（受け入れのメモ）。tests/test_rates.py に偽物の通信のテスト。為替の返事が思っていた形でないときも RateError にする |
 | `cloud-01-done` | クラウドに公開 ダンジョン 1 の完成形（アプリをコンテナに詰める） | 上に加えて Dockerfile・.dockerignore（kakeibo.db・kakeibo.csv・.env を入れない）・compose.yaml（KAKEIBO_DB_PATH を /data/kakeibo.db にして volume に残す） |
 | `cloud-02-done` | クラウドに公開 ダンジョン 2 の完成形（鍵と道具をそろえる） | 上に加えて deploy/iam-kakeibo-deploy.json（IAM ユーザーに足す、kakeibo に絞った許可の例。アプリのコードは変えない） |
+| `cloud-03-done` | クラウドに公開 ダンジョン 3 の完成形（公開して、その日に止める） | 上に加えて公開版（APP_MODE=demo。見本のデータだけ・止めると消える・APP_PASSWORD で開く）と guard.py・deploy/task-definition.json（タスク定義の例。アカウント ID はダミー）。.env.example に APP_MODE・APP_PASSWORD |
 
 ### 始めるダンジョンと使うタグ
 
@@ -207,6 +227,7 @@ main と `cloud-02-done`（クラウドに公開 ダンジョン 2 の完成形�
 | 品質とリファクタ ダンジョン 4「総点検と受け入れレビュー」 | `quality-03-done` |
 | クラウドに公開 ダンジョン 1「アプリをコンテナに詰める」 | `quality-04-done` |
 | クラウドに公開 ダンジョン 2「鍵と道具をそろえる」 | `cloud-01-done` |
+| クラウドに公開 ダンジョン 3「公開して、その日に止める」 | `cloud-02-done` |
 
 ### 途中から入る
 
@@ -253,5 +274,6 @@ Git を使わずに取るなら、GitHub の画面でタグを選び、Code → 
 - 品質とリファクタ ダンジョン 4: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-03-done...quality-04-done
 - クラウドに公開 ダンジョン 1: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-04-done...cloud-01-done
 - クラウドに公開 ダンジョン 2: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/cloud-01-done...cloud-02-done
+- クラウドに公開 ダンジョン 3: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/cloud-02-done...cloud-03-done
 
 完成形はひとつの答えの例です。自分のコードが違っていても、ダンジョンのクリア条件を満たしていれば大丈夫です。
