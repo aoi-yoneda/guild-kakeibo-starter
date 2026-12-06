@@ -88,3 +88,18 @@ def test_compose_keeps_db_outside_the_container():
     text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
     assert "KAKEIBO_DB_PATH: /data/kakeibo.db" in text
     assert "kakeibo-data:/data" in text
+
+
+def test_iam_policy_is_narrowed_to_kakeibo():
+    import json
+
+    policy = json.loads((ROOT / "deploy" / "iam-kakeibo-deploy.json").read_text(encoding="utf-8"))
+    for statement in policy["Statement"]:
+        assert statement["Effect"] == "Allow"
+        actions = statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]]
+        assert not any(a.endswith("*") for a in actions)
+        if statement["Resource"] == "*":
+            # 一覧だけは、名前で絞れない
+            assert actions == ["ssm:DescribeParameters"]
+        elif "security-group" not in statement["Resource"]:
+            assert "kakeibo" in statement["Resource"] or "ecsTaskExecutionRole" in statement["Resource"]
