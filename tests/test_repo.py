@@ -66,5 +66,60 @@ def test_db_path_can_be_changed_by_environment(tmp_path):
 def test_env_example_has_names_but_no_values():
     lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     settings = [line for line in lines if line and not line.startswith("#")]
-    assert settings == ["KAKEIBO_DB_PATH="]
+    assert settings == ["KAKEIBO_DB_PATH=", "APP_MODE=", "APP_PASSWORD="]
     assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8").split()
+
+
+def test_dockerignore_keeps_real_data_out_of_the_image():
+    lines = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
+    for name in ["kakeibo.db", "kakeibo.csv", ".env", ".git", ".venv"]:
+        assert name in lines
+
+
+def test_dockerfile_has_no_settings_and_installs_requirements_first():
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    # 設定やパスワードは起動するときに外から渡す。イメージに書かない
+    assert "ENV " not in text
+    assert text.index("COPY requirements.txt") < text.index("COPY . .")
+    assert '"app.py"' in text and "0.0.0.0" in text
+
+
+def test_compose_keeps_db_outside_the_container():
+    text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    assert "KAKEIBO_DB_PATH: /data/kakeibo.db" in text
+    assert "kakeibo-data:/data" in text
+
+
+def test_iam_policy_is_narrowed_to_kakeibo():
+    import json
+
+    policy = json.loads((ROOT / "deploy" / "iam-kakeibo-deploy.json").read_text(encoding="utf-8"))
+    for statement in policy["Statement"]:
+        assert statement["Effect"] == "Allow"
+        actions = statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]]
+        assert not any(a.endswith("*") for a in actions)
+        if statement["Resource"] == "*":
+            # 一覧だけは、名前で絞れない
+            assert actions == ["ssm:DescribeParameters"]
+        elif "security-group" not in statement["Resource"]:
+            assert "kakeibo" in statement["Resource"] or "ecsTaskExecutionRole" in statement["Resource"]
+
+
+def test_task_definition_example_reads_password_from_parameter_store():
+    import json
+
+    text = (ROOT / "deploy" / "task-definition.json").read_text(encoding="utf-8")
+    task = json.loads(text)
+    app = task["containerDefinitions"][0]
+    assert {"name": "APP_MODE", "value": "demo"} in app["environment"]
+    # パスワードの値はファイルに書かない（GitHub に上がる）
+    assert "APP_PASSWORD" not in [e["name"] for e in app["environment"]]
+    assert app["portMappings"][0]["containerPort"] == 8501
+    assert "123456789012" in text
+    # パスワードは Parameter Store から、タスクを起動するときに渡す
+    assert app["secrets"] == [
+        {
+            "name": "APP_PASSWORD",
+            "valueFrom": "arn:aws:ssm:ap-northeast-1:123456789012:parameter/kakeibo/app-password",
+        }
+    ]

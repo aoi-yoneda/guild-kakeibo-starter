@@ -1,0 +1,8 @@
+# イメージに入れないもの。本物の収支（kakeibo.db・kakeibo.csv）と .env は、箱に入れずに外から渡す
+kakeibo.db
+kakeibo.csv
+.env
+.git
+.venv
+__pycache__
+.pytest_cache

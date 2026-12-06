@@ -13,3 +13,16 @@ MSG_NOT_ADDED = "入れませんでした: "
 MSG_RATE_FAILED = "{error}。上の欄に円で入れてください"
 MSG_HOLIDAY_FAILED = "祝日の印を付けられませんでした: "
 MSG_NO_RECORDS = "まだ収支がありません"
+
+# 公開版（APP_MODE=demo）
+MSG_DEMO = "公開用のデモです。入っているのは作り物の見本だけで、止めると消えます。本物の収支は入れないでください"
+MSG_NO_PASSWORD = "公開版は、APP_PASSWORD を渡したときだけ開きます"
+MSG_WRONG_PASSWORD = "パスワードが違います"
+MSG_LOCKED = "この接続元からのパスワードの失敗が続いたので、しばらく開けません。時間をおいてください"
+
+# 上限（数はメモリにだけあり、タスクが入れ替わると 0 に戻る）
+LOGIN_FAIL_MAX = 5  # パスワードの失敗は、接続元（IP）ごとに 10 分に 5 回まで
+LOGIN_FAIL_WINDOW = 600
+RATE_CALL_MAX = 30  # 為替の API を実際に呼ぶのは、アプリ全体で 1 時間に 30 回まで（覚えたレートを使うときは数えない）
+RATE_CALL_WINDOW = 3600
+MSG_RATE_LIMIT = "為替の API を呼ぶ回数が 1 時間の上限に届きました"

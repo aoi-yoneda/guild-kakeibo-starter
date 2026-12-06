@@ -1,8 +1,10 @@
+import os
 from datetime import date
 
 import streamlit as st
 
 import constants as c
+import guard
 import holidays
 import rates
 import storage
@@ -10,9 +12,23 @@ import validation
 from summary import in_month, months, summarize
 
 
+# 回数はセッション（st.session_state）でなく、アプリ全体の入れ物に覚える。セッションで数えると、開き直すだけで 0 に戻る
+# パスワードの失敗は接続元ごと（誰かが間違えても、ほかの人は入れる）。為替の呼び出しは相手の API を守るので、アプリ全体で 1 つ
+@st.cache_resource
+def limits():
+    return {
+        "login": guard.PerClient(c.LOGIN_FAIL_MAX, c.LOGIN_FAIL_WINDOW),
+        "rates": guard.Limiter(c.RATE_CALL_MAX, c.RATE_CALL_WINDOW),
+    }
+
+
 # 同じ通貨・日付なら 1 時間は呼び直さない（失敗したときは覚えないので、次にまた呼ぶ）
 @st.cache_data(ttl=3600, show_spinner=False)
 def cached_rate(currency, day):
+    # ここに来るのは覚えていないときだけ。外の API を実際に呼ぶ回数を数える
+    if not limits()["rates"].hit():
+        guard.log.warning("為替の呼び出しが上限（%d 回／時）に届いた", c.RATE_CALL_MAX)
+        raise rates.RateError(c.MSG_RATE_LIMIT)
     return rates.fetch_rate(currency, day)
 
 
@@ -21,9 +37,36 @@ def cached_holidays(year):
     return holidays.fetch_holidays(year)
 
 
+# 公開版（APP_MODE=demo）は、パスワードを入れた人だけが開ける。手元で起動するときは聞かない
+if storage.DEMO and not st.session_state.get("signed_in"):
+    password = os.environ.get("APP_PASSWORD", "")
+    if not password:
+        st.error(c.MSG_NO_PASSWORD)
+        st.stop()
+    client = guard.client_ip()
+    fails = limits()["login"]
+    if fails.full(client):
+        st.error(c.MSG_LOCKED)
+        st.stop()
+    typed = st.text_input("パスワード", type="password")
+    if not typed:
+        st.stop()
+    if not guard.password_ok(typed, password):
+        fails.hit(client)
+        guard.log.warning(
+            "パスワードの失敗（接続元 %s・10 分で %d／%d 回）", client, fails.count(client), c.LOGIN_FAIL_MAX
+        )
+        st.error(c.MSG_WRONG_PASSWORD)
+        st.stop()
+    guard.log.info("パスワードで開いた（接続元 %s）", client)
+    st.session_state["signed_in"] = True
+    st.rerun()
+
 # 見出しには全体の残高を出す。残高は収支を読んだあとで分かるので、場所だけ先に取っておく
 heading = st.empty()
 st.write(c.LEAD)
+if storage.DEMO:
+    st.warning(c.MSG_DEMO)
 
 # kakeibo.db が無ければ作る（kakeibo.csv があれば、そのときだけ取り込む）
 try:

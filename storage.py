@@ -1,6 +1,7 @@
 import csv
 import os
 import sqlite3
+import tempfile
 from contextlib import closing
 from datetime import date
 from pathlib import Path
@@ -8,9 +9,16 @@ from pathlib import Path
 from constants import CATEGORIES, MEMO_MAX  # noqa: F401  storage.CATEGORIES でも引けるように残す
 
 HERE = Path(__file__).resolve().parent
-# 収支を残す場所。環境変数 KAKEIBO_DB_PATH があればそこ、無ければ app.py と同じフォルダの kakeibo.db
-PATH = Path(os.environ.get("KAKEIBO_DB_PATH") or HERE / "kakeibo.db")
-CSV_PATH = HERE / "kakeibo.csv"
+# 公開版（APP_MODE=demo）は見本のデータだけで動く。本物の kakeibo.db・kakeibo.csv・KAKEIBO_DB_PATH は読まない
+DEMO = os.environ.get("APP_MODE") == "demo"
+if DEMO:
+    # コンテナの中の一時フォルダ。止めると消える。初めて開いたときに sample.csv（作り物の 3 行）を入れる
+    PATH = Path(tempfile.gettempdir()) / "kakeibo-demo.db"
+    CSV_PATH = HERE / "sample.csv"
+else:
+    # 収支を残す場所。環境変数 KAKEIBO_DB_PATH があればそこ、無ければ app.py と同じフォルダの kakeibo.db
+    PATH = Path(os.environ.get("KAKEIBO_DB_PATH") or HERE / "kakeibo.db")
+    CSV_PATH = HERE / "kakeibo.csv"
 
 
 class CsvImportError(Exception):

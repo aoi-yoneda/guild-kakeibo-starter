@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    image: kakeibo
+    ports:
+      - "8501:8501"
+    environment:
+      # 収支はコンテナの外（volume の kakeibo-data）に残す。消すと収支も消える
+      KAKEIBO_DB_PATH: /data/kakeibo.db
+    volumes:
+      - kakeibo-data:/data
+
+volumes:
+  kakeibo-data:

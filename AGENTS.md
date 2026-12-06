@@ -12,10 +12,12 @@
 - 画面は app.py、画面の文言と選択肢は constants.py、合計の計算は summary.py、入力チェックは validation.py
 - SQL は storage.py の中だけに書く。値は ? で渡し、文字列をつないで SQL を作らない
 - 為替（通信と円換算）は rates.py、祝日は holidays.py
+- 公開版（APP_MODE=demo）のパスワード・回数の上限・ログは guard.py。パスワードの値はコード・ログ・タスク定義のファイルに書かない
 
 ## 触らないもの
 
 - kakeibo.db・kakeibo.csv（本物の収支。開かない・中身を表示しない・コミットしない）と .env
+- イメージにも kakeibo.db・kakeibo.csv・.env を入れない（.dockerignore に書いてある）
 - .venv/
 
 ## 確かめ方
