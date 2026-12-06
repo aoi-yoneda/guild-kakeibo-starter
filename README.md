@@ -4,7 +4,13 @@
 
 ## 起動
 
-Python 3.10 以上で動きます（ギルドの教材では 3.12 を入れます）。
+要るもの: Python 3.10 以上（ギルドの教材では 3.12 を入れます）と Git。為替と祝日を取るのにネットを使います（登録・キーは要りません）。
+まだ手元に無ければ、好きなフォルダで clone してから、下の手順に進みます（自分の GitHub の家計簿なら、URL を自分のリポジトリにします）。
+
+```bash
+git clone https://github.com/aoi-yoneda/guild-kakeibo-starter.git kakeibo
+cd kakeibo
+```
 
 Windows（PowerShell）:
 
@@ -24,10 +30,38 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-初めて起動すると、ターミナルで Email を聞かれます。空のまま Enter を押せば進みます。
 ブラウザで http://localhost:8501 が開き、「うちの家計簿」の画面が出ます。止めるときはターミナルで Ctrl + C。
-Windows で `.venv\Scripts\activate` が「スクリプトの実行が無効」で止まるときは、`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を 1 回打ってからやり直します。
-Windows で `streamlit run app.py` が止められるときは、代わりに `python -m streamlit run app.py` で起動します。
+2 回目からは、フォルダを開いて `.venv` を有効にし（Windows は `.venv\Scripts\activate`、Mac は `source .venv/bin/activate`）、`streamlit run app.py` だけで起動します。
+
+## 設定
+
+設定は環境変数で渡します。今あるのは次の 1 つで、渡さなければ決まった値で動きます。名前と意味は .env.example にもあります（値は書いていません）。
+
+| 環境変数 | 意味 | 渡さないとき |
+| --- | --- | --- |
+| `KAKEIBO_DB_PATH` | 収支を残す SQLite のファイルの場所 | app.py と同じフォルダの kakeibo.db |
+
+渡すときは、起動する前に同じターミナルで打ちます（そのターミナルを閉じると消えます）。
+
+```powershell
+$env:KAKEIBO_DB_PATH = "D:\kakeibo-data\kakeibo.db"   # Windows
+```
+
+```bash
+export KAKEIBO_DB_PATH="$HOME/kakeibo-data/kakeibo.db"   # Mac
+```
+
+フォルダは先に作っておきます（ファイルは無ければ起動したときに作ります）。.env というファイルに書いても、このアプリは読みません。.env は .gitignore に入れています。
+
+## よくあるつまずき
+
+- 初めて起動すると、ターミナルで Email を聞かれる: 空のまま Enter を押せば進みます
+- Windows で `.venv\Scripts\activate` が「スクリプトの実行が無効」で止まる: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を 1 回打ってからやり直します
+- Windows で `streamlit run app.py` が止められる: 代わりに `python -m streamlit run app.py` で起動します
+- `ModuleNotFoundError: No module named 'streamlit'`: `.venv` を有効にし忘れています。有効にすると、行の頭に `(.venv)` が付きます
+- ターミナルの URL が http://localhost:8502 になる: 前に起動した家計簿が 8501 で動いたままです（Streamlit は空いている次の番号で黙って開きます）。前の 8501 のタブを見ていると、古いほうの家計簿を触ることになります。前のターミナルで Ctrl + C で止めてから起動し直します。`--server.port 8501` を付けて起動すると、空いていないときは「Port 8501 is not available」と出て止まります
+- 収支が空で始まった: kakeibo.db が別の場所にあります。`KAKEIBO_DB_PATH` を渡したか、別のフォルダで起動していないかを見ます
+- 為替が「つながりませんでした」になる: ネットにつながっていないか、API が止まっています。円の欄から入れられます
 
 ## できること
 
@@ -45,7 +79,7 @@ Windows で `streamlit run app.py` が止められるときは、代わりに `p
 
 ## データ
 
-収支は app.py と同じフォルダの kakeibo.db（SQLite のデータベース）の records 表に残ります。
+収支は app.py と同じフォルダの kakeibo.db（SQLite のデータベース）の records 表に残ります（`KAKEIBO_DB_PATH` を渡したときはその場所）。
 列は id（自動で付く番号）・date（日付）・kind（区分）・amount（金額）・memo（メモ）・category（カテゴリ。前からある行は「未分類」）です。
 kakeibo.db は自分の本物のお金の記録なので、.gitignore に書いて GitHub には上げていません。無いときは起動したときに空の表を作ります。
 
@@ -75,13 +109,15 @@ cp sample.csv kakeibo.csv   # Mac
 - レートは参考の値です。カードの明細の円の金額とは少しずれます
 - 円にすると 1 円より少ない金額（少しの韓国ウォンなど）は入れません
 - 祝日を取れなかった年は、画面を開いている間は呼び直しません。起動し直すと、もう一度試します
-- 為替の返事が思っていた形でないとき（リストの中に rate が無いなど）の備えは、まだ入れていません。品質とリファクタのトラック（品質のダンジョン 4）で、偽物の通信を使うテストと一緒に足します
+- 為替の返事が思っていた形でないとき（リストでない・rate が無い・数でない）も、画面は止まらず円の欄から入れられます
 
 ## 作るときの決まり
 
-何を作るかは SPEC.md、AI に作業を頼むときの決まり（SQL は storage.py だけ・確かめ方は `python -m pytest`・kakeibo.db は上げない など）は AGENTS.md、マージの前に見る観点は REVIEW.md、版ごとの変更は CHANGELOG.md に書いています。
+何を作るかは SPEC.md、手で確かめる表は checklist.md、出してよいかを決めたメモは acceptance.md、AI に作業を頼むときの決まり（SQL は storage.py だけ・確かめ方は `python -m pytest`・kakeibo.db は上げない など）は AGENTS.md、マージの前に見る観点は REVIEW.md、版ごとの変更は CHANGELOG.md に書いています。
 
 ## 確かめ方
+
+受け入れ条件ごとの確認表は checklist.md にあります。画面で 1 行ずつ操作して確かめ、画面を通さずに確かめられることは下の pytest で見ます。ざっと通すなら次の順です。
 
 1. 支出 1200 ランチ を追加する
 2. 収入 3000 フリマ を追加する
@@ -101,15 +137,17 @@ python -m pytest
 
 tests/ のテストは、Streamlit の AppTest で app.py を動かし、入力欄の決まり・合計が手計算と合うこと・開き直しても収支が残ること・選んだ 1 行だけが直る・消えることを確かめます。
 storage.py では、' の入ったメモもそのまま入ること、kakeibo.csv の取り込みが 1 回だけなこと・読めない CSV では kakeibo.db を残さないこと、カテゴリ列の無い古い kakeibo.db に列が足されることも確かめます。上げないファイルが .gitignore にあることも確かめます。
+validation.py の入力チェック（金額は 1 円以上の整数・区分・メモは 100 字まで）と、外貨を円にするときの四捨五入・メモの注記（tests/test_rates.py。レートは偽物の関数で渡す）も確かめます。画面の文言と選択肢が constants.py から来ていることも確かめます。
+為替の通信は偽物に差し替えて、成功・タイムアウト・見つからない（404）・JSON でない・思っていた形でない返事のそれぞれで、RateError になって画面が止まらないことを確かめます（tests/test_rates.py）。
 為替と祝日は、ネットにつながらないときに画面が止まらず円で入れられること、レートを取れたら円にして保存すること、祝日の印と今月分への絞り込みを確かめます。
 テストは一時フォルダの kakeibo.db を使うので、自分の kakeibo.db は書き換えません。テストは外のネットに出ません（requests.get を塞いでいます）。
 Python 3.10・3.12・3.14 で確かめました（Streamlit 1.65〜1.67）。
 
 ## このリポジトリについて（ギルドのスターター）
 
-AI駆動開発ギルドの作品づくり「家計簿アプリをつくる」のスターターです。「家計簿アプリの土台をつくる」（ダンジョン 1〜3）と、その続きの「データと外部連携」（ダンジョン 1・2）・「チームの開発の型」（ダンジョン 1〜5）のタグがあります。
+AI駆動開発ギルドの作品づくり「家計簿アプリをつくる」のスターターです。「家計簿アプリの土台をつくる」（ダンジョン 1〜3）と、その続きの「データと外部連携」（ダンジョン 1・2）・「チームの開発の型」（ダンジョン 1〜5）・「品質とリファクタ」（ダンジョン 1〜4）のタグがあります。
 ダンジョンの区切りごとにタグを置いているので、どのダンジョンからでも始められます。
-main と `team-05-done`（チームの開発の型 ダンジョン 5 の完成形）は同じ中身です。
+main と `quality-04-done`（品質とリファクタ ダンジョン 4 の完成形）は同じ中身です。
 
 ### タグの一覧
 
@@ -126,6 +164,10 @@ main と `team-05-done`（チームの開発の型 ダンジョン 5 の完成�
 | `team-03-done` | チームの開発の型 ダンジョン 3 の完成形（月で絞り込む） | summary.py に months・in_month。画面に「月」の選択 |
 | `team-04-done` | チームの開発の型 ダンジョン 4 の完成形（メモは 100 字まで） | 上に加えて REVIEW.md（マージ前に見る観点）。メモの入力欄が 100 字まで |
 | `team-05-done` | チームの開発の型 ダンジョン 5 の完成形（見出しに残高・v0.1.0 の区切り） | 上に加えて CHANGELOG.md。見出しが「うちの家計簿（残高 …円）」 |
+| `quality-01-done` | 品質とリファクタ ダンジョン 1 の完成形（確認表と pytest を入れる） | 上に加えて checklist.md・validation.py（入力チェック）・tests/test_validation.py・tests/test_rates.py。外貨の円換算を四捨五入に |
+| `quality-02-done` | 品質とリファクタ ダンジョン 2 の完成形（リファクタと SPEC の同期） | 上に加えて constants.py（画面の文言と選択肢）。円換算の段取りを rates.py の convert に。SPEC.md・AGENTS.md・README を今のコードに合わせた |
+| `quality-03-done` | 品質とリファクタ ダンジョン 3 の完成形（人が起動できる README） | 上に加えて .env.example。README に clone からの起動・設定・よくあるつまずき。kakeibo.db の場所を環境変数 KAKEIBO_DB_PATH で変えられる。.gitignore に .env |
+| `quality-04-done` | 品質とリファクタ ダンジョン 4 の完成形（総点検と受け入れレビュー） | 上に加えて acceptance.md（受け入れのメモ）。tests/test_rates.py に偽物の通信のテスト。為替の返事が思っていた形でないときも RateError にする |
 
 ### 始めるダンジョンと使うタグ
 
@@ -141,6 +183,10 @@ main と `team-05-done`（チームの開発の型 ダンジョン 5 の完成�
 | チームの開発の型 ダンジョン 3「小さな Issue で直し続ける」 | `team-02-done` |
 | チームの開発の型 ダンジョン 4「マージの前に見る習慣」 | `team-03-done` |
 | チームの開発の型 ダンジョン 5「ぶつかっても進める」 | `team-04-done` |
+| 品質とリファクタ ダンジョン 1「確認表と pytest を入れる」 | `team-05-done` |
+| 品質とリファクタ ダンジョン 2「リファクタと SPEC の同期」 | `quality-01-done` |
+| 品質とリファクタ ダンジョン 3「人が起動できる README」 | `quality-02-done` |
+| 品質とリファクタ ダンジョン 4「総点検と受け入れレビュー」 | `quality-03-done` |
 
 ### 途中から入る
 
@@ -181,5 +227,9 @@ Git を使わずに取るなら、GitHub の画面でタグを選び、Code → 
 - チームの開発の型 ダンジョン 3: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-02-done...team-03-done
 - チームの開発の型 ダンジョン 4: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-03-done...team-04-done
 - チームの開発の型 ダンジョン 5: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-04-done...team-05-done
+- 品質とリファクタ ダンジョン 1: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/team-05-done...quality-01-done
+- 品質とリファクタ ダンジョン 2: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-01-done...quality-02-done
+- 品質とリファクタ ダンジョン 3: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-02-done...quality-03-done
+- 品質とリファクタ ダンジョン 4: https://github.com/aoi-yoneda/guild-kakeibo-starter/compare/quality-03-done...quality-04-done
 
 完成形はひとつの答えの例です。自分のコードが違っていても、ダンジョンのクリア条件を満たしていれば大丈夫です。
